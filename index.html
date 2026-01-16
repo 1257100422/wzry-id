@@ -1,0 +1,237 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>王者荣耀ID重名生成器</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        body {
+            font-family: "Microsoft YaHei", sans-serif;
+            max-width: 600px;
+            margin: 30px auto;
+            padding: 20px;
+            background-color: #e8e0f5;
+        }
+        .container {
+            background-color: #e8e0f5;
+            padding: 30px;
+            border-radius: 20px;
+            box-shadow:  10px 10px 20px #c5bed1,
+                        -10px -10px 20px #ffffff;
+        }
+        h1 {
+            text-align: center;
+            color: #7b5bbf;
+            margin-bottom: 30px;
+            font-size: 24px;
+            text-shadow: 1px 1px 2px #c5bed1;
+        }
+        .input-group {
+            margin-bottom: 25px;
+        }
+        label {
+            display: block;
+            margin-bottom: 8px;
+            font-weight: 600;
+            color: #6a4faa;
+            font-size: 16px;
+        }
+        input[type="text"] {
+            width: 100%;
+            padding: 14px;
+            border: none;
+            border-radius: 12px;
+            font-size: 16px;
+            background-color: #e8e0f5;
+            box-shadow:  inset 5px 5px 10px #c5bed1,
+                        inset -5px -5px 10px #ffffff;
+            color: #5a3f98;
+            outline: none;
+        }
+        input[type="text"]::placeholder {
+            color: #a193c0;
+        }
+        button {
+            width: 100%;
+            padding: 14px;
+            border: none;
+            border-radius: 12px;
+            background-color: #e8e0f5;
+            box-shadow:  5px 5px 10px #c5bed1,
+                        -5px -5px 10px #ffffff;
+            color: #7b5bbf;
+            cursor: pointer;
+            font-size: 16px;
+            font-weight: 600;
+            margin-bottom: 30px;
+            transition: all 0.3s ease;
+        }
+        button:hover {
+            box-shadow:  8px 8px 15px #c5bed1,
+                        -8px -8px 15px #ffffff;
+            transform: translateY(-2px);
+        }
+        button:active {
+            box-shadow:  inset 5px 5px 10px #c5bed1,
+                        inset -5px -5px 10px #ffffff;
+            transform: translateY(0);
+        }
+        .result-group {
+            margin-top: 30px;
+        }
+        h2 {
+            font-size: 18px;
+            color: #6a4faa;
+            margin-bottom: 15px;
+            padding-bottom: 8px;
+            border-bottom: 2px solid #d8cff0;
+        }
+        .result-item {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            padding: 12px;
+            margin-bottom: 12px;
+            border-radius: 10px;
+            background-color: #e8e0f5;
+            box-shadow:  3px 3px 6px #c5bed1,
+                        -3px -3px 6px #ffffff;
+        }
+        /* 序列标识样式 */
+        .seq-tag {
+            color: #7b5bbf;
+            font-weight: 600;
+            min-width: 50px;
+            text-align: center;
+        }
+        .result-text {
+            flex: 1;
+            font-size: 16px;
+            color: #5a3f98;
+            word-break: break-all;
+        }
+        .copy-btn {
+            padding: 8px 12px;
+            border-radius: 8px;
+            font-size: 12px;
+            width: auto;
+            margin-bottom: 0;
+        }
+        #copyHelper {
+            position: fixed;
+            top: -9999px;
+            left: -9999px;
+            width: 1px;
+            height: 1px;
+            opacity: 0;
+            z-index: -9999;
+        }
+        .tip {
+            margin-top: 25px;
+            padding: 12px;
+            border-radius: 10px;
+            background-color: #f3edfc;
+            border: 1px solid #d8cff0;
+            color: #6a4faa;
+            font-size: 14px;
+        }
+        .toast {
+            position: fixed;
+            top: 20px;
+            left: 50%;
+            transform: translateX(-50%);
+            padding: 8px 16px;
+            background-color: #7b5bbf;
+            color: #fff;
+            border-radius: 6px;
+            font-size: 14px;
+            opacity: 0;
+            transition: opacity 0.3s ease;
+            z-index: 9999;
+        }
+        .toast.show {
+            opacity: 1;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>王者荣耀ID重名生成器</h1>
+
+        <div class="input-group">
+            <label for="baseId">输入基础ID</label>
+            <input type="text" id="baseId" placeholder="例如：大漠孤烟起">
+        </div>
+
+        <button onclick="generateZeroWidth()">生成多类型零宽空格ID</button>
+
+        <div class="result-group">
+            <h2>特殊空格ID（隐形防重复）</h2>
+            <div id="resultList"></div>
+        </div>
+
+        <div class="tip">
+            🔔 提示：1. 点击复制后直接粘贴到游戏改名框；2. 零宽字符肉眼不可见但系统可识别；3. 粘贴到备忘录验证（光标可后移一格）。
+        </div>
+    </div>
+
+    <textarea id="copyHelper"></textarea>
+    <div class="toast" id="toast">复制成功！可直接粘贴使用</div>
+
+    <script>
+        const zeroWidthChars = [
+            '\u200B', '\u2060', '\u2800',
+            '\u200C', '\u200D', '\uFEFF', '\u00A0', '\u180E'
+        ];
+        const copyHelper = document.getElementById('copyHelper');
+        const toast = document.getElementById('toast');
+
+        function generateZeroWidth() {
+            const base = document.getElementById('baseId').value.trim();
+            if (!base) return alert('请输入基础ID！');
+            const resultList = document.getElementById('resultList');
+            resultList.innerHTML = '';
+
+            zeroWidthChars.forEach((char, index) => {
+                const fullId = base + char;
+                const item = document.createElement('div');
+                item.className = 'result-item';
+                item.dataset.fullid = fullId;
+                // 序列标识放在最前，结构：[类型X] + ID文本 + 复制按钮
+                item.innerHTML = `
+                    <div class="seq-tag">ID${index+1}</div>
+                    <div class="result-text">${base}</div>
+                    <button class="copy-btn" onclick="copyThis(this)">复制</button>
+                `;
+                resultList.appendChild(item);
+            });
+        }
+
+        function copyThis(btn) {
+            try {
+                const fullId = btn.parentElement.dataset.fullid;
+                copyHelper.value = fullId;
+                copyHelper.focus();
+                copyHelper.select();
+                copyHelper.setSelectionRange(0, fullId.length);
+                document.execCommand('copy', false);
+                
+                toast.classList.add('show');
+                setTimeout(() => toast.classList.remove('show'), 1500);
+
+                btn.textContent = '已复制';
+                setTimeout(() => btn.textContent = '复制', 1500);
+            } catch (err) {
+                btn.textContent = '重试';
+                setTimeout(() => btn.textContent = '复制', 1500);
+                alert('复制异常，请手动尝试！');
+            }
+        }
+    </script>
+</body>
+</html>
